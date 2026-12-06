@@ -2,6 +2,8 @@
 
 A dual implementation of an AI checkers project: a Python/Pygame desktop game and a standalone browser simulation, accompanied by the semester report, demo video, and hardware photos.
 
+![Adaptive Checkers project board](media/featured-checkerboard.jpg)
+
 ## Project contents
 
 - `desktop/checkers_ai.py` — Python/Pygame implementation.
