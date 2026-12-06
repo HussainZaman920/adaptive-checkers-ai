@@ -1,0 +1,8 @@
+AI Checkers Project - Work Division
+
+Zaman Hussain: Worked on the physical hardware, assembly, and electronics integration.
+Ahmed Raza: Worked on the Tinkercad design/model.
+Mahnoor Ahmed: Worked on the project code.
+Mehza Ayesh: Worked on the simulation implementations, including the browser-based simulation and the Pygame desktop game.
+
+Report: Mahnoor and all team members collaborated on the project report.

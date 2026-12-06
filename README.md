@@ -7,15 +7,13 @@ A dual implementation of an AI checkers project: a Python/Pygame desktop game an
 - `desktop/checkers_ai.py` — Python/Pygame implementation.
 - `simulation/checkers.html` — self-contained browser-based game and AI simulation.
 - `docs/project-report.pdf` — semester project report.
+- `workdivision.txt` — team contributions.
 - `media/project-demo.mp4` — project demonstration video.
-- `media/team-showcase.JPG` — team with the completed project.
 - `media/board-showcase.jpg` and `media/board-detail.jpg` — physical checkerboard and electronics.
 
 ## Demonstration media
 
 [Watch or download the project demo](media/project-demo.mp4).
-
-![Team and physical project showcase](media/team-showcase.JPG)
 
 ![Checkerboard hardware close-up](media/board-detail.jpg)
 
