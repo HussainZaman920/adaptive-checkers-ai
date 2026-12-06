@@ -42,6 +42,3 @@ The Tinkercad project is [available here](https://www.tinkercad.com/things/dmtNx
 
 Open `simulation/checkers.html` in a modern browser. It is self-contained; an internet connection is only needed for the optional web fonts.
 
-## Repository notes
-
-The desktop app and web simulation are separate implementations. The supplied `checkers (2).html` was byte-identical to the group simulation, so this repository keeps one canonical copy. The separate `checkers_ai.py` supplied on the Desktop was empty and is omitted.
