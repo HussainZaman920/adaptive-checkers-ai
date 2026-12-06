@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Checkers AI v2.0</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0a0a0f; --panel:#10101a; --surf2:#1a1a28; --surf3:#222236;
+  --gold:#e8c547; --gold-d:#a08830; --gold-l:#ffe06e;
+  --red:#dc3c3c; --red-d:#a02020; --red-l:#ff7070;
+  --green:#3cc85a; --orange:#dc8c28;
+  --light-sq:#c89e5a; --dark-sq:#6e4122;
+  --white:#f0ede6; --muted:#787898; --faint:#323248;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--white);font-family:'Syne',sans-serif;min-height:100vh;overflow-x:hidden}
+
+/* ── Layout ── */
+.app{display:grid;grid-template-columns:310px 1fr 240px;grid-template-rows:auto 1fr;min-height:100vh;gap:0}
+.left-panel{background:var(--panel);border-right:1px solid var(--faint);padding:16px 14px;display:flex;flex-direction:column;gap:12px}
+.board-area{display:flex;flex-direction:column;align-items:center;padding:16px 20px;gap:12px}
+.right-panel{background:var(--panel);border-left:1px solid var(--faint);padding:14px 12px;display:flex;flex-direction:column;gap:10px;overflow-y:auto}
+
+/* ── Typography ── */
+.logo{font-size:1.7rem;font-weight:800;letter-spacing:-.02em}
+.logo span{color:var(--gold)}
+.logo-sub{font-size:.6rem;font-family:'Space Mono',monospace;color:var(--muted);margin-top:2px}
+.panel-label{font-size:.58rem;font-family:'Space Mono',monospace;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px}
+
+/* ── Panels ── */
+.pane{background:var(--surf2);border:1px solid var(--faint);border-radius:8px;padding:12px}
+
+/* ── Mode buttons ── */
+.mode-btn{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;margin-bottom:6px;background:var(--surf3);border:1px solid var(--faint);border-radius:6px;color:var(--white);font-family:'Syne',sans-serif;font-size:.8rem;font-weight:600;cursor:pointer;transition:all .15s}
+.mode-btn:hover{border-color:var(--gold-d)}
+.mode-btn.active{background:rgba(232,197,71,.1);border-color:var(--gold);color:var(--gold)}
+.mode-btn .key{font-family:'Space Mono',monospace;font-size:.6rem;background:var(--surf3);padding:2px 5px;border-radius:3px;border:1px solid var(--faint);color:var(--muted)}
+.mode-btn.active .key{border-color:var(--gold-d);color:var(--gold-d)}
+.mode-btn small{display:block;font-size:.62rem;font-weight:400;color:var(--muted);margin-top:1px}
+
+/* ── Difficulty ── */
+.diff-row{display:flex;gap:6px;margin-bottom:6px}
+.diff-btn{flex:1;padding:6px;background:var(--surf3);border:1px solid var(--faint);border-radius:5px;color:var(--muted);font-family:'Space Mono',monospace;font-size:.65rem;cursor:pointer;text-align:center;transition:all .15s}
+.diff-btn.active{background:rgba(232,197,71,.1);border-color:var(--gold);color:var(--gold)}
+
+/* ── Scores ── */
+.score-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.score-label{font-size:.78rem;color:var(--muted)}
+.score-val{font-size:1.6rem;font-weight:800;font-family:'Space Mono',monospace}
+.score-val.red{color:var(--red)}
+.score-val.gold{color:var(--gold)}
+
+/* ── Draw bar ── */
+.draw-bar-bg{height:6px;background:var(--surf3);border-radius:3px;margin:6px 0 4px}
+.draw-bar{height:6px;border-radius:3px;transition:width .4s,background .4s}
+
+/* ── Control buttons ── */
+.ctrl-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:4px}
+.ctrl-btn{padding:7px 4px;border-radius:6px;border:1px solid;font-family:'Syne',sans-serif;font-size:.72rem;font-weight:700;cursor:pointer;text-align:center;background:transparent;transition:all .15s}
+.ctrl-btn:hover{filter:brightness(1.2)}
+.ctrl-btn.start{border-color:var(--green);color:var(--green)}
+.ctrl-btn.pause{border-color:var(--orange);color:var(--orange)}
+.ctrl-btn.end{border-color:var(--red);color:var(--red)}
+.ctrl-btn.new{border-color:#5aa0ff;color:#5aa0ff}
+.ctrl-btn.undo{border-color:var(--muted);color:var(--muted)}
+.ctrl-btn.help{border-color:var(--gold);color:var(--gold)}
+.ctrl-btn.active-state{filter:brightness(1.4)}
+
+/* ── Status bar ── */
+.status-bar{width:100%;max-width:580px;background:var(--surf2);border:1px solid var(--faint);border-radius:8px;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;min-height:52px}
+.status-msg{font-size:.88rem;font-weight:600}
+.status-msg .hl{color:var(--gold)}
+.status-msg .red{color:var(--red)}
+.status-msg .green{color:var(--green)}
+.status-msg .orange{color:var(--orange)}
+.turn-dot{width:11px;height:11px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:middle}
+.turn-dot.red-dot{background:var(--red);box-shadow:0 0 8px var(--red)}
+.turn-dot.gold-dot{background:var(--gold);box-shadow:0 0 8px var(--gold)}
+.piece-counter{font-family:'Space Mono',monospace;font-size:.68rem;color:var(--muted)}
+
+/* ── Board ── */
+.board-wrap{position:relative;display:flex;align-items:center;gap:8px}
+.rank-labels{display:flex;flex-direction:column}
+.rank-labels span{height:70px;display:flex;align-items:center;justify-content:center;width:16px;font-family:'Space Mono',monospace;font-size:.62rem;color:var(--muted)}
+.file-labels{display:flex;margin-left:24px}
+.file-labels span{width:70px;text-align:center;font-family:'Space Mono',monospace;font-size:.62rem;color:var(--muted)}
+#board{display:grid;grid-template-columns:repeat(8,70px);grid-template-rows:repeat(8,70px);border:2px solid var(--gold-d);border-radius:3px;overflow:hidden;cursor:pointer}
+.cell{width:70px;height:70px;display:flex;align-items:center;justify-content:center;position:relative;transition:background .1s}
+.cell.light{background:var(--light-sq)}
+.cell.dark{background:var(--dark-sq)}
+.cell.selected{background:rgba(232,197,71,.3)!important}
+.cell.valid-move{background:rgba(60,200,90,.25)!important}
+.cell.valid-move::after{content:'';position:absolute;width:22px;height:22px;border-radius:50%;background:rgba(60,200,90,.5);border:2px solid var(--green)}
+.cell.last-from,.cell.last-to{outline:2px solid rgba(232,197,71,.3) inset}
+.cell.dimmed{filter:brightness(.35)!important}
+
+/* ── Pieces ── */
+.piece{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;transition:transform .15s;user-select:none;font-size:1.1rem}
+.piece:hover{transform:scale(1.07)}
+.piece.red-piece{background:radial-gradient(circle at 35% 35%,#ff6b6b,#b02020);border:3px solid #ff8888;box-shadow:0 4px 14px rgba(200,50,50,.5),inset 0 -3px 8px rgba(0,0,0,.35)}
+.piece.gold-piece{background:radial-gradient(circle at 35% 35%,#e8c547,#a07820);border:3px solid var(--gold-l);box-shadow:0 4px 14px rgba(180,150,40,.5),inset 0 -3px 8px rgba(0,0,0,.35)}
+.piece.king::after{content:'♔';position:absolute;font-size:1.15rem;color:rgba(255,255,255,.92);text-shadow:0 1px 4px rgba(0,0,0,.9)}
+.piece.selected-piece{transform:scale(1.12);box-shadow:0 6px 22px rgba(232,197,71,.7),inset 0 -3px 8px rgba(0,0,0,.35)!important}
+.board-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.board-overlay-text{font-size:2.2rem;font-weight:800;letter-spacing:.08em;text-shadow:0 2px 12px rgba(0,0,0,.9)}
+
+/* ── Right panel ── */
+.count-bar-wrap{margin-top:8px;height:7px;background:var(--surf3);border-radius:3px;overflow:hidden;display:flex}
+.count-bar-red{background:var(--red);transition:width .4s}
+.count-bar-gold{background:var(--gold);transition:width .4s}
+.stat-row{display:flex;justify-content:space-between;margin-bottom:4px;font-size:.72rem}
+.stat-key{color:var(--muted);font-family:'Space Mono',monospace}
+.stat-val{font-family:'Space Mono',monospace;color:var(--white)}
+.q-progress{height:4px;background:var(--surf3);border-radius:2px;margin-top:6px}
+.q-progress-fill{height:4px;background:var(--gold);border-radius:2px;transition:width .5s}
+.badge-row{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.badge{font-family:'Space Mono',monospace;font-size:.58rem;padding:3px 7px;border-radius:3px;border:1px solid var(--faint);color:var(--muted)}
+.badge.on{border-color:var(--gold);color:var(--gold);background:rgba(232,197,71,.06)}
+.move-log{font-family:'Space Mono',monospace;font-size:.65rem;height:220px;overflow-y:auto;background:var(--surf3);border-radius:5px;padding:6px 8px;scrollbar-width:thin;scrollbar-color:var(--faint) transparent}
+.log-entry{padding:2px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.log-entry.bot{color:var(--gold)}
+.log-entry.player{color:#5ab0ff}
+.log-entry.win{color:var(--red)}
+.log-entry.sys{color:var(--orange)}
+.ai-eval{font-family:'Space Mono',monospace;font-size:.65rem;line-height:1.7;color:var(--white)}
+
+/* ── Thinking dots ── */
+.thinking{display:none;align-items:center;gap:6px;font-size:.7rem;font-family:'Space Mono',monospace;color:var(--muted)}
+.thinking.show{display:flex}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--gold);animation:blink 1s infinite}
+.dot:nth-child(2){animation-delay:.2s}
+.dot:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
+
+/* ── Tutorial overlay ── */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:100;align-items:center;justify-content:center}
+.overlay.open{display:flex}
+.tut-box{background:#10101c;border:1px solid var(--gold-d);border-radius:14px;width:min(720px,96vw);max-height:92vh;overflow-y:auto;position:relative}
+.tut-header{padding:20px 24px 14px;border-bottom:1px solid var(--faint);display:flex;justify-content:space-between;align-items:center}
+.tut-title{font-size:1.2rem;font-weight:800}
+.tut-title span{color:var(--gold)}
+.tut-close{background:var(--surf3);border:1px solid var(--faint);border-radius:6px;width:36px;height:36px;cursor:pointer;font-size:1rem;color:var(--muted);display:flex;align-items:center;justify-content:center}
+.tut-body{display:grid;grid-template-columns:240px 1fr;gap:20px;padding:20px 24px}
+.mini-board-wrap{flex-shrink:0}
+.mini-board{display:grid;grid-template-columns:repeat(8,28px);grid-template-rows:repeat(8,28px);border:2px solid var(--gold-d);border-radius:2px;overflow:hidden;position:relative}
+.mc{width:28px;height:28px;position:relative;display:flex;align-items:center;justify-content:center}
+.mc.mlight{background:#c89e5a}
+.mc.mdark{background:#6e4122}
+.mp{width:22px;height:22px;border-radius:50%;position:relative}
+.mp.mr{background:radial-gradient(circle at 35% 35%,#ff6b6b,#b02020);border:2px solid #ff8888}
+.mp.mg{background:radial-gradient(circle at 35% 35%,#e8c547,#a07820);border:2px solid var(--gold-l)}
+.mp.king::after{content:'K';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:.55rem;font-weight:800;color:rgba(255,255,255,.9)}
+.mv-dot{width:10px;height:10px;border-radius:50%;background:rgba(60,200,90,.7);border:1px solid var(--green);position:absolute}
+.tut-text .step-title{font-size:.95rem;font-weight:700;color:var(--gold);margin-bottom:8px}
+.tut-text p{font-size:.82rem;line-height:1.7;color:var(--muted);margin-bottom:8px}
+.tut-text p strong{color:var(--white)}
+.tut-text .rule{background:var(--surf2);border-left:3px solid var(--gold);border-radius:0 6px 6px 0;padding:8px 12px;margin:8px 0;font-size:.8rem}
+.tut-footer{padding:16px 24px;border-top:1px solid var(--faint);display:flex;align-items:center;justify-content:space-between}
+.page-dots{display:flex;gap:8px;align-items:center}
+.pdot{width:8px;height:8px;border-radius:50%;background:var(--surf3);border:1px solid var(--faint);cursor:pointer;transition:all .15s}
+.pdot.active{background:var(--gold);border-color:var(--gold)}
+.tut-btn{padding:9px 24px;border-radius:7px;font-family:'Syne',sans-serif;font-size:.85rem;font-weight:700;cursor:pointer;border:none}
+.tut-btn.prev{background:var(--surf3);color:var(--white);border:1px solid var(--faint)}
+.tut-btn.next{background:var(--gold);color:#0a0a0f}
+
+/* ── Win overlay ── */
+.win-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:200;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+.win-overlay.open{display:flex}
+.win-title{font-size:3.5rem;font-weight:800;text-align:center}
+.win-sub{font-family:'Space Mono',monospace;font-size:.9rem;color:var(--muted)}
+.win-btns{display:flex;gap:12px;margin-top:8px}
+.win-btn{padding:10px 28px;border-radius:7px;font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;cursor:pointer}
+.win-btn.primary{background:var(--gold);color:#0a0a0f;border:none}
+.win-btn.secondary{background:transparent;color:var(--white);border:1px solid var(--faint)}
+</style>
+</head>
+<body>
+
+<div class="app">
+<!-- ══ LEFT PANEL ══ -->
+<div class="left-panel">
+  <div>
+    <div class="logo">CHECKERS<span>.AI</span></div>
+    <div class="logo-sub">// adversarial intelligence v2.0</div>
+  </div>
+
+  <div class="pane">
+    <div class="panel-label">// game mode</div>
+    <button class="mode-btn active" onclick="setMode('hvb')" id="btn-hvb">
+      <span class="key">F1</span>
+      <span>Human vs Bot<small>You play RED against the AI</small></span>
+    </button>
+    <button class="mode-btn" onclick="setMode('ql')" id="btn-ql">
+      <span class="key">F2</span>
+      <span>Q-Learning Bot<small>RL agent learns & improves</small></span>
+    </button>
+    <button class="mode-btn" onclick="setMode('bvb')" id="btn-bvb">
+      <span class="key">F5</span>
+      <span>Bot vs Bot<small>Watch two AIs battle</small></span>
+    </button>
+  </div>
+
+  <div class="pane">
+    <div class="panel-label">// difficulty [F4]</div>
+    <div class="diff-row">
+      <button class="diff-btn" onclick="setDiff(0)" id="diff-0">EASY</button>
+      <button class="diff-btn active" onclick="setDiff(1)" id="diff-1">MEDIUM</button>
+      <button class="diff-btn" onclick="setDiff(2)" id="diff-2">HARD</button>
+    </div>
+    <div id="diff-desc" style="font-size:.62rem;font-family:'Space Mono',monospace;color:var(--muted)">
+      Depth 4 · Alpha-Beta · Balanced eval
+    </div>
+  </div>
+
+  <div class="pane">
+    <div class="panel-label">// score</div>
+    <div class="score-row">
+      <span class="score-label">🔴 Red (You)</span>
+      <span class="score-val red" id="score-red">0</span>
+    </div>
+    <div class="score-row">
+      <span class="score-label">🟡 Gold (Bot)</span>
+      <span class="score-val gold" id="score-gold">0</span>
+    </div>
+  </div>
+
+  <div class="pane">
+    <div class="panel-label">// draw detection</div>
+    <div id="draw-text" style="font-size:.68rem;font-family:'Space Mono',monospace;margin-bottom:4px;color:var(--white)">No-capture moves: 0/40 · Repeats: 0/3</div>
+    <div class="draw-bar-bg"><div class="draw-bar" id="draw-bar" style="width:0%;background:var(--green)"></div></div>
+    <div style="font-size:.58rem;font-family:'Space Mono',monospace;color:var(--muted);margin-top:3px">40-move rule progress</div>
+  </div>
+
+  <div class="pane">
+    <div class="panel-label">// game controls</div>
+    <div class="ctrl-grid">
+      <button class="ctrl-btn start" onclick="startGame()">▶ START</button>
+      <button class="ctrl-btn pause" onclick="pauseGame()" id="pause-btn">⏸ PAUSE</button>
+      <button class="ctrl-btn end" onclick="endGame()">■ END</button>
+      <button class="ctrl-btn new" onclick="newGame()">↺ NEW</button>
+      <button class="ctrl-btn undo" onclick="undoMove()">↩ UNDO</button>
+      <button class="ctrl-btn help" onclick="openTutorial()">? HELP</button>
+    </div>
+    <div id="ctrl-hint" style="margin-top:8px;font-size:.65rem;font-family:'Space Mono',monospace;color:var(--green)">
+      Press START or Space to begin
+    </div>
+  </div>
+</div>
+
+<!-- ══ BOARD AREA ══ -->
+<div class="board-area">
+  <div class="status-bar">
+    <div class="status-msg" id="status-msg">
+      <span class="green">Press START to begin the game</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px">
+      <span class="piece-counter" id="piece-counter">Red: 12  Gold: 12</span>
+      <div class="thinking" id="thinking">
+        <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+        <span>AI thinking</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="board-wrap">
+    <div class="rank-labels" id="ranks"></div>
+    <div>
+      <div id="board" onclick="handleBoardClick(event)"></div>
+      <div class="file-labels" id="files"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ RIGHT PANEL ══ -->
+<div class="right-panel">
+  <div class="pane">
+    <div class="panel-label">// piece count</div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+      <span style="font-size:.8rem;color:var(--red)">🔴 Red <strong id="cnt-red">12</strong></span>
+      <span style="font-size:.8rem;color:var(--gold)">🟡 Gold <strong id="cnt-gold">12</strong></span>
+    </div>
+    <div class="count-bar-wrap">
+      <div class="count-bar-red" id="bar-red" style="width:50%"></div>
+      <div class="count-bar-gold" id="bar-gold" style="width:50%"></div>
+    </div>
+  </div>
+
+  <div class="pane">
+    <div class="panel-label">// q-learning</div>
+    <div class="stat-row"><span class="stat-key">episodes</span><span class="stat-val" id="ql-ep">0</span></div>
+    <div class="stat-row"><span class="stat-key">q-states</span><span class="stat-val" id="ql-st">0</span></div>
+    <div class="stat-row"><span class="stat-key">epsilon</span><span class="stat-val" id="ql-eps">1.000</span></div>
+    <div class="stat-row"><span class="stat-key">win rate</span><span class="stat-val" id="ql-wr">0%</span></div>
+    <div class="q-progress"><div class="q-progress-fill" id="ql-bar" style="width:0%"></div></div>
+  </div>
+
+  <div class="pane">
+    <div class="panel-label">// ai eval</div>
+    <div class="ai-eval" id="ai-eval">Waiting for AI move...</div>
+  </div>
+
+  <div class="pane">
+    <div class="panel-label">// algorithms</div>
+    <div class="badge-row">
+      <span class="badge on" id="badge-mm">MINIMAX</span>
+      <span class="badge on" id="badge-ab">ALPHA-BETA</span>
+      <span class="badge" id="badge-ql">Q-LEARN</span>
+      <span class="badge on">CSP</span>
+      <span class="badge on">HEURISTIC</span>
+    </div>
+  </div>
+
+  <div class="pane" style="flex:1;min-height:0">
+    <div class="panel-label">// move log</div>
+    <div class="move-log" id="move-log">
+      <div class="log-entry sys">--- game ready ---</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══ TUTORIAL OVERLAY ══ -->
+<div class="overlay" id="tut-overlay">
+  <div class="tut-box">
+    <div class="tut-header">
+      <div class="tut-title">How to Play <span>Checkers AI</span></div>
+      <button class="tut-close" onclick="closeTutorial()">✕</button>
+    </div>
+    <div class="tut-body">
+      <div class="mini-board-wrap">
+        <div class="mini-board" id="mini-board"></div>
+        <div style="font-size:.6rem;font-family:'Space Mono',monospace;color:var(--muted);text-align:center;margin-top:6px">Board Preview</div>
+      </div>
+      <div class="tut-text" id="tut-text"></div>
+    </div>
+    <div class="tut-footer">
+      <button class="tut-btn prev" onclick="tutNav(-1)" id="tut-prev">← Previous</button>
+      <div class="page-dots" id="page-dots"></div>
+      <button class="tut-btn next" onclick="tutNav(1)" id="tut-next">Next →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ WIN OVERLAY ══ -->
+<div class="win-overlay" id="win-overlay">
+  <div class="win-title" id="win-title">RED WINS!</div>
+  <div class="win-sub" id="win-sub">by capturing all pieces</div>
+  <div class="win-btns">
+    <button class="win-btn primary" onclick="newGame()">Play Again</button>
+    <button class="win-btn secondary" onclick="document.getElementById('win-overlay').classList.remove('open')">View Board</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+//  CHECKERS AI  —  HTML/JS ENGINE  v2.0
+//  Fixes: infinite-loop detection, start/pause/end, visual tutorial
+// ═══════════════════════════════════════════════════════════════
+
+const EMPTY=0,RED_P=1,BLK_P=2,RED_K=3,BLK_K=4;
+
+// ── Board class ──
+class Board {
+  constructor(grid) {
+    this.grid = grid || Array.from({length:8},()=>Array(8).fill(EMPTY));
+    if (!grid) this._setup();
+  }
+  _setup() {
+    for(let r=0;r<3;r++) for(let c=0;c<8;c++) if((r+c)%2===1) this.grid[r][c]=BLK_P;
+    for(let r=5;r<8;r++) for(let c=0;c<8;c++) if((r+c)%2===1) this.grid[r][c]=RED_P;
+  }
+  copy() { return new Board(this.grid.map(r=>[...r])); }
+  get(r,c) { return this.grid[r][c]; }
+  isEmpty(r,c) { return r>=0&&r<8&&c>=0&&c<8&&this.grid[r][c]===EMPTY; }
+  isOpp(r,c,pl) { const p=this.grid[r][c]; return pl===RED_P?p===BLK_P||p===BLK_K:p===RED_P||p===RED_K; }
+  pieces(pl) {
+    const out=[];
+    for(let r=0;r<8;r++) for(let c=0;c<8;c++) {
+      const p=this.grid[r][c];
+      if(pl===RED_P&&(p===RED_P||p===RED_K)) out.push([r,c]);
+      if(pl===BLK_P&&(p===BLK_P||p===BLK_K)) out.push([r,c]);
+    }
+    return out;
+  }
+  count(pl) { return this.pieces(pl).length; }
+  dirs(r,c) {
+    const p=this.grid[r][c];
+    if(p===RED_K||p===BLK_K) return [[-1,-1],[-1,1],[1,-1],[1,1]];
+    if(p===RED_P) return [[-1,-1],[-1,1]];
+    return [[1,-1],[1,1]];
+  }
+  pieceMoves(r,c) {
+    return this.dirs(r,c)
+      .filter(([dr,dc])=>this.isEmpty(r+dr,c+dc))
+      .map(([dr,dc])=>({fr:r,fc:c,tr:r+dr,tc:c+dc,jumped:[],isJump:false}));
+  }
+  pieceJumps(r,c,visited=new Set()) {
+    const pl=this.grid[r][c]===RED_P||this.grid[r][c]===RED_K?RED_P:BLK_P;
+    const out=[];
+    for(const [dr,dc] of this.dirs(r,c)) {
+      const mr=r+dr,mc=c+dc,lr=r+dr*2,lc=c+dc*2;
+      const key=`${mr},${mc}`;
+      if(lr>=0&&lr<8&&lc>=0&&lc<8&&this.isOpp(mr,mc,pl)&&this.isEmpty(lr,lc)&&!visited.has(key)) {
+        const nb=this._simJump(r,c,mr,mc,lr,lc);
+        const further=nb.pieceJumps(lr,lc,new Set([...visited,key]));
+        if(!further.length) out.push({fr:r,fc:c,tr:lr,tc:lc,jumped:[[mr,mc]],isJump:true});
+        else further.forEach(j=>out.push({fr:r,fc:c,tr:j.tr,tc:j.tc,jumped:[[mr,mc],...j.jumped],isJump:true}));
+      }
+    }
+    return out;
+  }
+  _simJump(fr,fc,mr,mc,lr,lc) {
+    const nb=this.copy(); const piece=nb.grid[fr][fc];
+    nb.grid[lr][lc]=piece; nb.grid[fr][fc]=EMPTY; nb.grid[mr][mc]=EMPTY;
+    if(piece===RED_P&&lr===0) nb.grid[lr][lc]=RED_K;
+    if(piece===BLK_P&&lr===7) nb.grid[lr][lc]=BLK_K;
+    return nb;
+  }
+  // CSP mandatory-jump
+  validMoves(pl) {
+    const jumps=[],moves=[];
+    for(const [r,c] of this.pieces(pl)) { jumps.push(...this.pieceJumps(r,c)); moves.push(...this.pieceMoves(r,c)); }
+    return jumps.length?jumps:moves;
+  }
+  validMovesFor(r,c) {
+    const pl=this.grid[r][c]===RED_P||this.grid[r][c]===RED_K?RED_P:BLK_P;
+    const all=this.validMoves(pl); const hasJ=all.some(m=>m.isJump);
+    let res=all.filter(m=>m.fr===r&&m.fc===c);
+    if(hasJ) res=res.filter(m=>m.isJump);
+    return res;
+  }
+  apply(mv) {
+    const nb=this.copy(); const piece=nb.grid[mv.fr][mv.fc];
+    nb.grid[mv.tr][mv.tc]=piece; nb.grid[mv.fr][mv.fc]=EMPTY;
+    for(const [jr,jc] of mv.jumped) nb.grid[jr][jc]=EMPTY;
+    if(piece===RED_P&&mv.tr===0) nb.grid[mv.tr][mv.tc]=RED_K;
+    if(piece===BLK_P&&mv.tr===7) nb.grid[mv.tr][mv.tc]=BLK_K;
+    return nb;
+  }
+  stateKey() { return this.grid.map(r=>r.join('')).join('|'); }
+  hasOnlyKings(pl) { const ps=this.pieces(pl); return ps.length>0&&ps.every(([r,c])=>this.grid[r][c]===RED_K||this.grid[r][c]===BLK_K); }
+}
+
+// ── Move notation ──
+function moveNote(mv) {
+  const f='abcdefgh';
+  return `${f[mv.fc]}${8-mv.fr}→${f[mv.tc]}${8-mv.tr}${mv.jumped.length?` ×${mv.jumped.length}`:''}`;
+}
+
+// ── Draw detector ──
+class DrawDetector {
+  constructor() { this.posCount={}; this.noCapCtr=0; }
+  reset() { this.posCount={}; this.noCapCtr=0; }
+  record(board,mv) {
+    if(mv.isJump) this.noCapCtr=0; else this.noCapCtr++;
+    if(this.noCapCtr>=40) return 'Draw – 40-move no-capture rule';
+    const key=board.stateKey();
+    this.posCount[key]=(this.posCount[key]||0)+1;
+    if(this.posCount[key]>=3) return 'Draw – 3-fold position repetition';
+    const total=board.count(RED_P)+board.count(BLK_P);
+    if(total<=4&&board.hasOnlyKings(RED_P)&&board.hasOnlyKings(BLK_P)&&this.noCapCtr>=20)
+      return 'Draw – King fortress (no progress)';
+    return null;
+  }
+  get maxRep() { const vals=Object.values(this.posCount); return vals.length?Math.max(...vals):0; }
+}
+
+// ── Heuristic ──
+const CB=[[0,0,0,0,0,0,0,0],[0,1,1,1,1,1,1,0],[0,1,2,2,2,2,1,0],[0,1,2,3,3,2,1,0],
+          [0,1,2,3,3,2,1,0],[0,1,2,2,2,2,1,0],[0,1,1,1,1,1,1,0],[0,0,0,0,0,0,0,0]];
+function evaluate(board,player) {
+  let sc=0;
+  for(let r=0;r<8;r++) for(let c=0;c<8;c++) {
+    const p=board.grid[r][c],cb=CB[r][c]*0.08;
+    if(p===RED_P) sc+=1+cb+(7-r)*0.04;
+    else if(p===RED_K) sc+=2.7+cb;
+    else if(p===BLK_P) sc-=1+cb+r*0.04;
+    else if(p===BLK_K) sc-=2.7+cb;
+  }
+  sc+=(board.validMoves(RED_P).length-board.validMoves(BLK_P).length)*0.12;
+  return player===RED_P?sc:-sc;
+}
+
+// ── Minimax + Alpha-Beta ──
+let mmNodes=0, mmLastEval=0;
+function minimax(board,depth,alpha,beta,maxi,player) {
+  mmNodes++;
+  const opp=player===RED_P?BLK_P:RED_P;
+  const pl=maxi?player:opp;
+  const moves=board.validMoves(pl);
+  if(depth===0||!moves.length) { if(!moves.length) return maxi?-900:900; return evaluate(board,player); }
+  if(maxi) {
+    let v=-Infinity;
+    for(const m of moves) { v=Math.max(v,minimax(board.apply(m),depth-1,alpha,beta,false,player)); alpha=Math.max(alpha,v); if(beta<=alpha) break; }
+    return v;
+  } else {
+    let v=Infinity;
+    for(const m of moves) { v=Math.min(v,minimax(board.apply(m),depth-1,alpha,beta,true,player)); beta=Math.min(beta,v); if(beta<=alpha) break; }
+    return v;
+  }
+}
+function bestMove(board,player,depth) {
+  mmNodes=0;
+  const moves=board.validMoves(player); if(!moves.length) return null;
+  let best=null,bv=-Infinity;
+  for(const m of moves) { const v=minimax(board.apply(m),depth-1,-Infinity,Infinity,false,player); if(v>bv){bv=v;best=m;} }
+  mmLastEval=bv; return best;
+}
+
+// ── Q-Learning ──
+const qTable={};
+let qEpisodes=0,qWins=0,qLosses=0,qEpsilon=1.0;
+const Q_A=0.3,Q_G=0.9,Q_EPS_MIN=0.05;
+function qKey(board,mv) { return board.stateKey()+`|${mv.fr}${mv.fc}${mv.tr}${mv.tc}`; }
+function qGet(board,mv) { return qTable[qKey(board,mv)]||0; }
+function qSet(board,mv,v) { qTable[qKey(board,mv)]=v; }
+function qMaxNext(nb,moves) { if(!moves.length) return 0; return Math.max(...moves.map(m=>qGet(nb,m))); }
+function qChoose(board,greedy=false) {
+  const moves=board.validMoves(BLK_P); if(!moves.length) return null;
+  if(!greedy&&Math.random()<qEpsilon) return moves[Math.floor(Math.random()*moves.length)];
+  return moves.reduce((b,m)=>qGet(board,m)>qGet(board,b)?m:b);
+}
+function qUpdate(board,mv,reward,nb) {
+  const nm=nb.validMoves(RED_P),mxf=qMaxNext(nb,nm),k=qKey(board,mv);
+  qTable[k]=(qTable[k]||0)+Q_A*(reward+Q_G*mxf-(qTable[k]||0));
+}
+function trainQLEpisode() {
+  let board=new Board(),turn=RED_P,steps=0,ls=null,lm=null;
+  while(steps<200) {
+    const moves=board.validMoves(turn);
+    if(!moves.length) {
+      const winner=turn===RED_P?BLK_P:RED_P;
+      if(winner===BLK_P) qWins++; else qLosses++;
+      if(ls&&lm) { const k=qKey(ls,lm); qTable[k]=(qTable[k]||0)+Q_A*(winner===BLK_P?5:-5); }
+      break;
+    }
+    if(turn===BLK_P) {
+      const mv=qChoose(board);
+      const pc=board.count(RED_P),nb=board.apply(mv),nc=nb.count(RED_P);
+      let rew=pc-nc;
+      if(nb.grid[mv.tr][mv.tc]===BLK_K&&board.grid[mv.fr][mv.fc]===BLK_P) rew+=0.5;
+      if(ls) qUpdate(ls,lm,0,board);
+      ls=board;lm=mv; qUpdate(board,mv,rew,nb); board=nb;
+    } else { const m=moves[Math.floor(Math.random()*moves.length)]; board=board.apply(m); }
+    turn=turn===RED_P?BLK_P:RED_P; steps++;
+  }
+  qEpisodes++; qEpsilon=Math.max(Q_EPS_MIN,qEpsilon*0.998);
+}
+for(let i=0;i<30;i++) trainQLEpisode(); // pre-train
+
+// ─────────────────────────────────────────
+//  GAME STATE
+// ─────────────────────────────────────────
+let board=new Board(), selected=null, validCells=[], curTurn=RED_P;
+let gameOver=false, drawGame=false, winner=null, drawReason='';
+let moveHistory=[], lastMove=null;
+let mode='hvb', diffIdx=1, started=false, paused=false;
+let drawDet=new DrawDetector();
+let botTimer=null;
+let scores={[RED_P]:0,[BLK_P]:0};
+
+const DEPTHS=[2,4,6];
+const DDESC=['Depth 2 · Random 40% · Weakened eval','Depth 4 · Alpha-Beta · Balanced eval','Depth 6 · Full α-β · Advanced pos.'];
+
+// ─────────────────────────────────────────
+//  GAME CONTROLS
+// ─────────────────────────────────────────
+function startGame() {
+  if(gameOver||drawGame) return;
+  started=true; paused=false;
+  updateHint(); addLog('▶ Game started','sys');
+  scheduleBot();
+}
+function pauseGame() {
+  if(!started||gameOver||drawGame) return;
+  paused=!paused;
+  document.getElementById('pause-btn').textContent=paused?'▶ RESUME':'⏸ PAUSE';
+  addLog(paused?'⏸ Paused':'▶ Resumed','sys');
+  updateStatus();
+  if(!paused) scheduleBot();
+  renderBoard();
+}
+function endGame() {
+  gameOver=true; drawGame=true; drawReason='Ended by player';
+  addLog('■ Game ended','sys'); updateStatus(); renderBoard();
+}
+function newGame() {
+  clearTimeout(botTimer);
+  board=new Board(); selected=null; validCells=[]; curTurn=RED_P;
+  gameOver=false; drawGame=false; winner=null; drawReason='';
+  moveHistory=[]; lastMove=null; started=false; paused=false;
+  drawDet=new DrawDetector();
+  document.getElementById('pause-btn').textContent='⏸ PAUSE';
+  document.getElementById('win-overlay').classList.remove('open');
+  addLog('─── new game ───','sys');
+  updateStatus(); updateHint(); updateDrawBar(); renderBoard(); updateCounters();
+}
+function undoMove() {
+  const n=mode==='hvb'?2:1;
+  if(moveHistory.length<n) return;
+  for(let i=0;i<n;i++) moveHistory.pop();
+  board=new Board(); curTurn=RED_P; drawDet.reset();
+  for(const mv of moveHistory) { board=board.apply(mv); curTurn=curTurn===RED_P?BLK_P:RED_P; }
+  selected=null; validCells=[]; gameOver=false; drawGame=false; winner=null;
+  addLog('─── undo ───','sys'); updateStatus(); renderBoard(); updateCounters();
+}
+
+// ─────────────────────────────────────────
+//  MOVE EXECUTION
+// ─────────────────────────────────────────
+function doMove(mv, human=false) {
+  board=board.apply(mv); moveHistory.push(mv); lastMove=mv;
+  selected=null; validCells=[];
+  const who=curTurn===RED_P?'RED':'GOLD';
+  addLog(`${who}: ${moveNote(mv)}`, human?'player':'bot');
+
+  // Draw check
+  const dr=drawDet.record(board,mv);
+  if(dr) {
+    gameOver=true; drawGame=true; drawReason=dr;
+    addLog(`─── ${dr} ───`,'sys'); updateStatus(); renderBoard(); updateCounters(); updateDrawBar(); return;
+  }
+
+  // Win check
+  const opp=curTurn===RED_P?BLK_P:RED_P;
+  if(board.count(opp)===0||!board.validMoves(opp).length) {
+    endWin(curTurn); return;
+  }
+  curTurn=opp;
+  updateStatus(); renderBoard(); updateCounters(); updateDrawBar();
+  scheduleBot();
+}
+
+function endWin(w) {
+  gameOver=true; winner=w; scores[w]++;
+  document.getElementById('score-red').textContent=scores[RED_P];
+  document.getElementById('score-gold').textContent=scores[BLK_P];
+  const nm=w===RED_P?'RED':'GOLD';
+  addLog(`─── ${nm} WINS! ───`,'win');
+  const wt=document.getElementById('win-title');
+  wt.textContent=`${nm} WINS!`;
+  wt.style.color=w===RED_P?'var(--red)':'var(--gold)';
+  document.getElementById('win-sub').textContent=board.count(w===RED_P?BLK_P:RED_P)===0?'by capturing all pieces':'by blocking all moves';
+  document.getElementById('win-overlay').classList.add('open');
+  updateStatus(); renderBoard(); updateCounters();
+}
+
+// ─────────────────────────────────────────
+//  BOT TURN
+// ─────────────────────────────────────────
+function scheduleBot() {
+  clearTimeout(botTimer);
+  if(!started||paused||gameOver||drawGame) return;
+  if(mode==='hvb'&&curTurn===RED_P) return;
+  const delay=mode==='bvb'?400:350;
+  botTimer=setTimeout(botTurn,delay);
+}
+
+function botTurn() {
+  if(!started||paused||gameOver||drawGame) return;
+  document.getElementById('thinking').classList.add('show');
+  setTimeout(()=>{
+    let mv;
+    if(mode==='ql') {
+      mv=qChoose(board,true);
+      for(let i=0;i<3;i++) trainQLEpisode();
+      updateQStats();
+      updateAIEval(['Q-Learning agent',`Episodes: ${qEpisodes}`,`Q-states: ${Object.keys(qTable).length}`,`Epsilon:  ${qEpsilon.toFixed(3)}`,`Win rate: ${qEpisodes?Math.round(qWins/qEpisodes*100):0}%`]);
+    } else {
+      const depth=DEPTHS[diffIdx];
+      mv=bestMove(board,curTurn,depth);
+      if(diffIdx===0&&Math.random()<0.38) {
+        const ms=board.validMoves(curTurn); if(ms.length) mv=ms[Math.floor(Math.random()*ms.length)];
+      }
+      updateAIEval([`Minimax + α-β pruning`,`Depth:   ${depth}`,`Nodes:   ${mmNodes.toLocaleString()}`,`Eval:    ${mmLastEval.toFixed(3)}`,`Diff:    ${['Easy','Medium','Hard'][diffIdx]}`]);
+    }
+    document.getElementById('thinking').classList.remove('show');
+    if(mv) doMove(mv,false);
+    else { endWin(curTurn===RED_P?BLK_P:RED_P); } // no moves = lose
+  },30);
+}
+
+function updateAIEval(lines) {
+  document.getElementById('ai-eval').innerHTML=lines.join('<br>');
+}
+function updateQStats() {
+  document.getElementById('ql-ep').textContent=qEpisodes;
+  document.getElementById('ql-st').textContent=Object.keys(qTable).length;
+  document.getElementById('ql-eps').textContent=qEpsilon.toFixed(3);
+  document.getElementById('ql-wr').textContent=qEpisodes?Math.round(qWins/qEpisodes*100)+'%':'0%';
+  document.getElementById('ql-bar').style.width=Math.min(100,qEpisodes/5)+'%';
+}
+
+// ─────────────────────────────────────────
+//  BOARD RENDERING
+// ─────────────────────────────────────────
+function renderBoard() {
+  const el=document.getElementById('board'); el.innerHTML='';
+  const vt=new Set(validCells.map(m=>`${m.tr},${m.tc}`));
+  const dimmed=!started||paused;
+
+  for(let r=0;r<8;r++) for(let c=0;c<8;c++) {
+    const cell=document.createElement('div');
+    cell.className='cell '+((r+c)%2===0?'light':'dark');
+    cell.dataset.r=r; cell.dataset.c=c;
+    if(dimmed) cell.classList.add('dimmed');
+    if(!dimmed) {
+      if(selected&&selected[0]===r&&selected[1]===c) cell.classList.add('selected');
+      if(vt.has(`${r},${c}`)) cell.classList.add('valid-move');
+      if(lastMove&&((r===lastMove.fr&&c===lastMove.fc)||(r===lastMove.tr&&c===lastMove.tc)))
+        cell.classList.add('last-to');
+    }
+    const p=board.get(r,c);
+    if(p!==EMPTY&&!dimmed) {
+      const piece=document.createElement('div');
+      const isR=p===RED_P||p===RED_K, isK=p===RED_K||p===BLK_K;
+      piece.className='piece '+(isR?'red-piece':'gold-piece')+(isK?' king':'');
+      if(selected&&selected[0]===r&&selected[1]===c) piece.classList.add('selected-piece');
+      cell.appendChild(piece);
+    }
+    el.appendChild(cell);
+  }
+  // Show overlay text if dimmed
+  if(dimmed) {
+    const ov=document.createElement('div');
+    ov.style.cssText='position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none';
+    const txt=document.createElement('div');
+    txt.style.cssText='font-size:2rem;font-weight:800;letter-spacing:.1em;text-shadow:0 2px 12px rgba(0,0,0,.8);';
+    txt.style.color=paused?'var(--orange)':'var(--green)';
+    txt.textContent=paused?'PAUSED':'READY';
+    ov.appendChild(txt);
+    document.getElementById('board').style.position='relative';
+    el.style.position='relative';
+    el.appendChild(ov);
+  }
+}
+
+function handleBoardClick(e) {
+  if(!started||paused||gameOver||drawGame) return;
+  if(mode==='hvb'&&curTurn!==RED_P) return;
+  if(mode==='bvb'||mode==='ql') return;
+  const cell=e.target.closest('.cell'); if(!cell) return;
+  const r=+cell.dataset.r, c=+cell.dataset.c;
+  const p=board.get(r,c);
+  const isCur=(curTurn===RED_P&&(p===RED_P||p===RED_K))||(curTurn===BLK_P&&(p===BLK_P||p===BLK_K));
+  if(isCur) { selected=[r,c]; validCells=board.validMovesFor(r,c); renderBoard(); return; }
+  if(selected) {
+    const mv=validCells.find(m=>m.tr===r&&m.tc===c);
+    if(mv) { doMove(mv,true); return; }
+  }
+  selected=null; validCells=[]; renderBoard();
+}
+
+// ─────────────────────────────────────────
+//  UI UPDATES
+// ─────────────────────────────────────────
+function updateStatus() {
+  const el=document.getElementById('status-msg');
+  if(drawGame) { el.innerHTML=`<span class="orange">${drawReason||'DRAW'}</span>`; return; }
+  if(gameOver&&winner) {
+    const nm=winner===RED_P?'RED':'GOLD', cl=winner===RED_P?'red':'hl';
+    el.innerHTML=`<span class="${cl}">★ ${nm} WINS! Press N for new game</span>`; return;
+  }
+  if(!started) { el.innerHTML='<span class="green">Press ▶ START or Space to begin</span>'; return; }
+  if(paused) { el.innerHTML='<span class="orange">⏸ PAUSED — press PAUSE or Space</span>'; return; }
+  const dot=`<span class="turn-dot ${curTurn===RED_P?'red-dot':'gold-dot'}"></span>`;
+  if(mode==='hvb'&&curTurn===RED_P) el.innerHTML=`${dot}Your turn — <span class="hl">select a piece</span>`;
+  else if(mode==='hvb') el.innerHTML=`${dot}<span class="hl">AI thinking...</span>`;
+  else { const nm=curTurn===RED_P?'RED':'GOLD'; el.innerHTML=`${dot}${nm}'s turn (bot)`; }
+}
+
+function updateHint() {
+  const el=document.getElementById('ctrl-hint');
+  if(!started) el.textContent='Press START or Space to begin';
+  else if(paused) el.textContent='⏸ Paused — press PAUSE to resume';
+  else el.textContent='Game running — good luck!';
+}
+
+function updateCounters() {
+  const rc=board.count(RED_P), bc=board.count(BLK_P), tot=Math.max(rc+bc,1);
+  document.getElementById('cnt-red').textContent=rc;
+  document.getElementById('cnt-gold').textContent=bc;
+  document.getElementById('piece-counter').textContent=`Red: ${rc}  Gold: ${bc}`;
+  document.getElementById('bar-red').style.width=(rc/tot*100)+'%';
+  document.getElementById('bar-gold').style.width=(bc/tot*100)+'%';
+}
+
+function updateDrawBar() {
+  const nc=drawDet.noCapCtr, pr=drawDet.maxRep;
+  document.getElementById('draw-text').textContent=`No-capture moves: ${nc}/40  ·  Repeats: ${pr}/3`;
+  const pct=Math.min(100,nc/40*100);
+  const bar=document.getElementById('draw-bar');
+  bar.style.width=pct+'%';
+  bar.style.background=nc>30?'var(--red)':nc>20?'var(--orange)':'var(--green)';
+}
+
+function addLog(text,tag='') {
+  const log=document.getElementById('move-log');
+  const e=document.createElement('div');
+  e.className='log-entry '+(tag||'');
+  e.textContent=text;
+  log.appendChild(e); log.scrollTop=log.scrollHeight;
+}
+
+// ─────────────────────────────────────────
+//  MODE / DIFF
+// ─────────────────────────────────────────
+function setMode(m) {
+  mode=m;
+  ['hvb','ql','bvb'].forEach(id=>document.getElementById('btn-'+id).classList.toggle('active',id===m));
+  document.getElementById('badge-ql').classList.toggle('on',m==='ql');
+  newGame(); addLog(`Mode: ${m==='hvb'?'Human vs Bot':m==='ql'?'Q-Learning':'Bot vs Bot'}`,'sys');
+}
+function setDiff(i) {
+  diffIdx=i;
+  [0,1,2].forEach(j=>document.getElementById('diff-'+j).classList.toggle('active',j===i));
+  document.getElementById('diff-desc').textContent=DDESC[i];
+  addLog(`Difficulty: ${['Easy','Medium','Hard'][i]}`,'sys');
+}
+
+// ─────────────────────────────────────────
+//  KEYBOARD
+// ─────────────────────────────────────────
+document.addEventListener('keydown',e=>{
+  if(e.key==='n'||e.key==='N') newGame();
+  if(e.key==='u'||e.key==='U') undoMove();
+  if(e.key===' ') { e.preventDefault(); started?pauseGame():startGame(); }
+  if(e.key==='F1') { e.preventDefault(); setMode('hvb'); }
+  if(e.key==='F2') { e.preventDefault(); setMode('ql'); }
+  if(e.key==='F3') { e.preventDefault(); openTutorial(); }
+  if(e.key==='F4') { e.preventDefault(); setDiff((diffIdx+1)%3); }
+  if(e.key==='F5') { e.preventDefault(); setMode('bvb'); }
+});
+
+// ─────────────────────────────────────────
+//  INIT BOARD LABELS
+// ─────────────────────────────────────────
+function initLabels() {
+  const ranks=document.getElementById('ranks'); ranks.innerHTML='';
+  for(let i=8;i>=1;i--) { const s=document.createElement('span'); s.textContent=i; ranks.appendChild(s); }
+  const files=document.getElementById('files'); files.innerHTML='';
+  'abcdefgh'.split('').forEach(f=>{ const s=document.createElement('span'); s.textContent=f; files.appendChild(s); });
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  VISUAL TUTORIAL
+// ═══════════════════════════════════════════════════════════════
+let tutPage=0;
+
+const TUT_PAGES=[
+  {
+    title:"Welcome to Checkers AI",
+    scene:"start",
+    html:`<div class="step-title">Welcome!</div>
+<p>Checkers is a classic 2-player strategy game on an 8×8 board.</p>
+<p><strong>RED (you)</strong> vs <strong style="color:var(--gold)">GOLD (AI)</strong> — RED always moves first.</p>
+<div class="rule">Goal: capture <strong>ALL</strong> opponent pieces, or block them so they cannot move.</div>`
+  },
+  {
+    title:"Basic Movement",
+    scene:"move",
+    html:`<div class="step-title">How pieces move</div>
+<p>Regular pieces move <strong>one square diagonally FORWARD</strong> only, onto dark squares.</p>
+<p>Click a piece to see its valid moves highlighted in <strong style="color:var(--green)">green</strong>. Click a green spot to move there.</p>
+<div class="rule">⚠ You can only move on <strong>dark squares</strong>.</div>`
+  },
+  {
+    title:"Capturing (Mandatory!)",
+    scene:"capture",
+    html:`<div class="step-title">Captures are mandatory</div>
+<p>Jump diagonally <strong>OVER</strong> an opponent piece to capture it. The piece is removed.</p>
+<div class="rule">⚠ <strong>MANDATORY RULE:</strong> If a capture is available, you MUST take it — you cannot skip!</div>
+<p>This is enforced by the <strong>CSP constraint</strong> in the AI engine.</p>`
+  },
+  {
+    title:"Multi-Jump Chains",
+    scene:"chain",
+    html:`<div class="step-title">Chain multiple jumps</div>
+<p>After capturing, if the same piece can jump <strong>again</strong> — it MUST continue jumping.</p>
+<p>Chain multiple captures in a single turn to devastate your opponent!</p>
+<div class="rule">Multi-jump chains are automatic — the engine calculates all full chains.</div>`
+  },
+  {
+    title:"Becoming a King ♔",
+    scene:"king",
+    html:`<div class="step-title">King promotion</div>
+<p>Reach the opponent's <strong>back row</strong> to promote your piece to a King. A <strong>♔ crown</strong> marks it.</p>
+<div class="rule">Kings can move AND capture in <strong>ALL FOUR diagonal directions</strong> — forward and backward!</div>
+<p>Kings are worth 2.7× in the AI heuristic.</p>`
+  },
+  {
+    title:"Draw Rules — No Infinite Loops!",
+    scene:"draw",
+    html:`<div class="step-title">Preventing king-chase loops</div>
+<p>The game ends in a <strong style="color:var(--orange)">DRAW</strong> if:</p>
+<div class="rule">
+  • Same position repeats <strong>3 times</strong><br>
+  • <strong>40 moves</strong> pass without a capture<br>
+  • King fortress with <strong>no progress</strong> (20+ moves)
+</div>
+<p>The draw bar on the left panel shows the 40-move rule progress in real-time.</p>`
+  },
+  {
+    title:"AI Algorithms",
+    scene:"algo",
+    html:`<div class="step-title">How the AI thinks</div>
+<p><strong>Minimax + Alpha-Beta Pruning</strong>: Searches the game tree 2–6 levels deep. Alpha-Beta cuts branches that can't affect the result.</p>
+<p><strong>Q-Learning</strong>: Reinforcement learning agent that trains through self-play, building a Q-table of state→action values.</p>
+<div class="rule"><strong>Heuristic</strong>: Scores position by piece count, king value, center control, and mobility (# available moves).</div>`
+  },
+  {
+    title:"Controls",
+    scene:"controls",
+    html:`<div class="step-title">Keyboard & Buttons</div>
+<div class="rule">
+  <strong>▶ START</strong> — begin the game<br>
+  <strong>⏸ PAUSE / SPACE</strong> — pause/resume<br>
+  <strong>■ END</strong> — end game early<br>
+  <strong>N</strong> — new game &nbsp; <strong>U</strong> — undo<br>
+  <strong>F1/F2/F5</strong> — change mode<br>
+  <strong>F4</strong> — cycle difficulty<br>
+  <strong>F3</strong> — this tutorial
+</div>`
+  },
+];
+
+// Mini board scene data
+const TUT_SCENES={
+  start:{pieces:[[0,1,'g'],[0,3,'g'],[0,5,'g'],[0,7,'g'],[1,0,'g'],[1,2,'g'],[1,4,'g'],[1,6,'g'],[2,1,'g'],[2,3,'g'],[2,5,'g'],[2,7,'g'],[5,0,'r'],[5,2,'r'],[5,4,'r'],[5,6,'r'],[6,1,'r'],[6,3,'r'],[6,5,'r'],[6,7,'r'],[7,0,'r'],[7,2,'r'],[7,4,'r'],[7,6,'r']],dots:[],arrows:[]},
+  move:{pieces:[[5,2,'r']],dots:[[4,1],[4,3]],arrows:[[5,2,4,3]]},
+  capture:{pieces:[[5,2,'r'],[4,3,'g']],dots:[[3,4]],arrows:[[5,2,3,4]]},
+  chain:{pieces:[[6,1,'r'],[5,2,'g'],[3,4,'g']],dots:[[4,3],[2,5]],arrows:[[6,1,4,3],[4,3,2,5]]},
+  king:{pieces:[[1,2,'r'],[0,3,'rk']],dots:[],arrows:[[1,2,0,3]]},
+  draw:{pieces:[[1,0,'rk'],[6,7,'gk']],dots:[],arrows:[[1,0,2,1],[6,7,5,6]]},
+  algo:{pieces:[[3,2,'r'],[3,4,'r'],[4,3,'g'],[4,5,'g']],dots:[[2,3],[2,5]],arrows:[]},
+  controls:{pieces:[[4,3,'rk'],[3,2,'gk'],[5,4,'g']],dots:[],arrows:[]},
+};
+
+function renderMiniBoard(sceneName) {
+  const mb=document.getElementById('mini-board'); mb.innerHTML='';
+  const sc=TUT_SCENES[sceneName]||TUT_SCENES.start;
+  const pieceMap={};
+  sc.pieces.forEach(([r,c,t])=>pieceMap[`${r},${c}`]=t);
+  const dotSet=new Set(sc.dots.map(([r,c])=>`${r},${c}`));
+
+  for(let r=0;r<8;r++) for(let c=0;c<8;c++) {
+    const cell=document.createElement('div');
+    cell.className='mc '+((r+c)%2===0?'mlight':'mdark');
+    const pt=pieceMap[`${r},${c}`];
+    if(pt) {
+      const p=document.createElement('div');
+      p.className='mp '+(pt.startsWith('r')?'mr':'mg')+(pt.endsWith('k')?' king':'');
+      cell.appendChild(p);
+    }
+    if(dotSet.has(`${r},${c}`)) {
+      const dot=document.createElement('div'); dot.className='mv-dot';
+      cell.appendChild(dot);
+    }
+    mb.appendChild(cell);
+  }
+}
+
+function buildTutDots() {
+  const pd=document.getElementById('page-dots'); pd.innerHTML='';
+  TUT_PAGES.forEach((_,i)=>{
+    const d=document.createElement('div'); d.className='pdot'+(i===tutPage?' active':'');
+    d.onclick=()=>{ tutPage=i; updateTutorial(); };
+    pd.appendChild(d);
+  });
+}
+
+function updateTutorial() {
+  const pg=TUT_PAGES[tutPage];
+  document.getElementById('tut-text').innerHTML=`<div class="step-title" style="color:var(--gold);margin-bottom:10px;font-size:.95rem">${pg.title}</div>${pg.html}`;
+  renderMiniBoard(pg.scene);
+  buildTutDots();
+  document.getElementById('tut-prev').style.visibility=tutPage===0?'hidden':'visible';
+  document.getElementById('tut-next').textContent=tutPage===TUT_PAGES.length-1?'Close':'Next →';
+}
+
+function openTutorial() { tutPage=0; updateTutorial(); document.getElementById('tut-overlay').classList.add('open'); }
+function closeTutorial() { document.getElementById('tut-overlay').classList.remove('open'); }
+function tutNav(dir) {
+  tutPage+=dir;
+  if(tutPage<0) tutPage=0;
+  if(tutPage>=TUT_PAGES.length) { closeTutorial(); return; }
+  updateTutorial();
+}
+
+// Click outside overlay to close
+document.getElementById('tut-overlay').addEventListener('click',e=>{ if(e.target===document.getElementById('tut-overlay')) closeTutorial(); });
+
+// ─────────────────────────────────────────
+//  BOOT
+// ─────────────────────────────────────────
+initLabels();
+renderBoard();
+updateStatus();
+updateCounters();
+updateQStats();
+updateDrawBar();
+</script>
+</body>
+</html>
